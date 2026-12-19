@@ -4,17 +4,18 @@ const rawBase = import.meta.env.VITE_API_URL || '';
 const API_BASE = rawBase.replace(/\/+$/, '');
 
 async function request(path, options = {}) {
+  const { headers: extraHeaders = {}, ...restOptions } = options;
   const token = getStoredToken();
   const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
+      ...restOptions,
       headers: {
         'Content-Type': 'application/json',
         ...authHeader,
-        ...(options.headers || {}),
+        ...extraHeaders,
       },
-      ...options,
     });
   } catch (err) {
     if (err.name === 'AbortError') {

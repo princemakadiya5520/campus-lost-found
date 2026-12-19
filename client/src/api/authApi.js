@@ -1,24 +1,31 @@
 const rawBase = import.meta.env.VITE_API_URL || '';
 const API_BASE = rawBase.replace(/\/+$/, '');
 const TOKEN_KEY = 'campus_lf_token';
+let memoryToken = '';
 
 export function getStoredToken() {
   try {
-    return window.localStorage.getItem(TOKEN_KEY) || '';
+    return window.localStorage.getItem(TOKEN_KEY) || memoryToken || '';
   } catch {
-    return '';
+    return memoryToken;
   }
 }
 
 export function setStoredToken(token) {
+  memoryToken = token || '';
   try {
-    window.localStorage.setItem(TOKEN_KEY, token);
+    if (token) {
+      window.localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(TOKEN_KEY);
+    }
   } catch {
-    // Ignore storage quota / privacy mode failures
+    // Fall back to in-memory token if localStorage is blocked
   }
 }
 
 export function clearStoredToken() {
+  memoryToken = '';
   try {
     window.localStorage.removeItem(TOKEN_KEY);
   } catch {
@@ -27,14 +34,15 @@ export function clearStoredToken() {
 }
 
 async function authRequest(path, options = {}) {
+  const { headers: extraHeaders = {}, ...restOptions } = options;
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
+      ...restOptions,
       headers: {
         'Content-Type': 'application/json',
-        ...(options.headers || {}),
+        ...extraHeaders,
       },
-      ...options,
     });
   } catch {
     const error = new Error(
