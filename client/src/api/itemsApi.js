@@ -1,12 +1,17 @@
+import { getStoredToken } from './authApi.js';
+
 const rawBase = import.meta.env.VITE_API_URL || '';
 const API_BASE = rawBase.replace(/\/+$/, '');
 
 async function request(path, options = {}) {
+  const token = getStoredToken();
+  const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       headers: {
         'Content-Type': 'application/json',
+        ...authHeader,
         ...(options.headers || {}),
       },
       ...options,

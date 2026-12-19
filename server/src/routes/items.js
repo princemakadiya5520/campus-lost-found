@@ -2,6 +2,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import Item from '../models/Item.js';
 import { escapeRegex, parseReportDate } from '../utils/validators.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -71,8 +72,8 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// POST /api/items
-router.post('/', async (req, res, next) => {
+// POST /api/items (protected)
+router.post('/', requireAuth, async (req, res, next) => {
   try {
     const { itemName, description, location, date, type } = req.body || {};
 
@@ -106,6 +107,8 @@ router.post('/', async (req, res, next) => {
       location: location.trim(),
       date: parsedDate,
       type: normalizedType,
+      createdBy: req.user.id,
+      reporterName: req.user.name,
     });
 
     return res.status(201).json({
@@ -117,8 +120,8 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// DELETE /api/items/:id
-router.delete('/:id', async (req, res, next) => {
+// DELETE /api/items/:id (protected)
+router.delete('/:id', requireAuth, async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {

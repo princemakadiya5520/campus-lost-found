@@ -48,6 +48,17 @@ const itemSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    reporterName: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: '',
+    },
   },
   {
     timestamps: true,

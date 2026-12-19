@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Trash2 } from 'lucide-react';
+import { Calendar, MapPin, Trash2, User } from 'lucide-react';
 import { formatDisplayDate } from '../utils/date.js';
 
 export default function ItemCard({ item, onRequestDelete, isDeleting }) {
@@ -25,6 +25,12 @@ export default function ItemCard({ item, onRequestDelete, isDeleting }) {
           <Calendar size={14} aria-hidden="true" />
           <span>{formatDisplayDate(item.date)}</span>
         </div>
+        {item.reporterName && (
+          <div className="meta-row">
+            <User size={14} aria-hidden="true" />
+            <span>Posted by {item.reporterName}</span>
+          </div>
+        )}
       </div>
 
       <div className="item-card-footer">

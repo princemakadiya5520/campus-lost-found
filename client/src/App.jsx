@@ -1,13 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import Header from './components/Header.jsx';
 import AlertBanner from './components/AlertBanner.jsx';
 import ReportForm from './components/ReportForm.jsx';
 import SearchFilterBar from './components/SearchFilterBar.jsx';
 import ItemList from './components/ItemList.jsx';
 import ConfirmModal from './components/ConfirmModal.jsx';
+import AuthPage from './components/AuthPage.jsx';
 import { createItem, deleteItem, fetchItems } from './api/itemsApi.js';
+import {
+  clearStoredToken,
+  fetchCurrentUser,
+  getStoredToken,
+  setStoredToken,
+} from './api/authApi.js';
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authNotice, setAuthNotice] = useState('');
+
   const [items, setItems] = useState([]);
   const [stats, setStats] = useState({ total: 0, lost: 0, found: 0 });
   const [searchTerm, setSearchTerm] = useState('');
@@ -21,6 +33,40 @@ export default function App() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [alert, setAlert] = useState(null);
+
+  // Restore saved login session on initial load
+  useEffect(() => {
+    let cancelled = false;
+    async function restoreSession() {
+      const token = getStoredToken();
+      if (!token) {
+        setAuthChecking(false);
+        return;
+      }
+      try {
+        const data = await fetchCurrentUser(token);
+        if (!cancelled) {
+          setUser(data.user);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          clearStoredToken();
+          setUser(null);
+          if (err.status === 401) {
+            setAuthNotice('Your session expired. Please log in again.');
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setAuthChecking(false);
+        }
+      }
+    }
+    restoreSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Debounce search input so we avoid spamming the API on every keystroke
   useEffect(() => {
@@ -68,13 +114,40 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!user) return undefined;
     loadReports(debouncedSearch, typeFilter);
     return () => {
       if (activeRequestRef.current) {
         activeRequestRef.current.abort();
       }
     };
-  }, [debouncedSearch, typeFilter, loadReports]);
+  }, [user, debouncedSearch, typeFilter, loadReports]);
+
+  function handleAuthenticated({ token, user: nextUser, message }) {
+    setStoredToken(token);
+    setAuthNotice('');
+    setUser(nextUser);
+    setAlert({
+      kind: 'success',
+      message: message || `Welcome, ${nextUser.name}!`,
+    });
+  }
+
+  function handleLogout(notice = '') {
+    clearStoredToken();
+    if (activeRequestRef.current) {
+      activeRequestRef.current.abort();
+    }
+    setUser(null);
+    setPendingDelete(null);
+    setAlert(null);
+    setItems([]);
+    setStats({ total: 0, lost: 0, found: 0 });
+    setSearchTerm('');
+    setDebouncedSearch('');
+    setTypeFilter('all');
+    setAuthNotice(typeof notice === 'string' ? notice : '');
+  }
 
   async function handleCreateReport(payload) {
     setIsSubmitting(true);
@@ -88,6 +161,10 @@ export default function App() {
       await loadReports(debouncedSearch, typeFilter);
       return { ok: true };
     } catch (err) {
+      if (err.status === 401) {
+        handleLogout(err.message || 'Session expired. Please log in again.');
+        return { ok: false };
+      }
       setAlert({
         kind: 'error',
         message: err.message || 'Failed to submit report. Please check your input.',
@@ -112,6 +189,10 @@ export default function App() {
       });
       await loadReports(debouncedSearch, typeFilter);
     } catch (err) {
+      if (err.status === 401) {
+        handleLogout(err.message || 'Session expired. Please log in again.');
+        return;
+      }
       setAlert({
         kind: 'error',
         message: err.message || 'Failed to remove report.',
@@ -127,9 +208,29 @@ export default function App() {
     setTypeFilter('all');
   }
 
+  if (authChecking) {
+    return (
+      <div className="auth-shell">
+        <div className="state-card" style={{ borderStyle: 'solid' }}>
+          <div className="state-icon">
+            <Loader2 size={22} className="spinner" />
+          </div>
+          <h3 className="state-title">Checking session...</h3>
+          <p className="state-text">Loading Campus Lost &amp; Found Portal.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AuthPage onAuthenticated={handleAuthenticated} initialMessage={authNotice} />
+    );
+  }
+
   return (
     <div className="app-shell">
-      <Header stats={stats} />
+      <Header stats={stats} user={user} onLogout={() => handleLogout('')} />
 
       <main className="page-container">
         <AlertBanner alert={alert} onDismiss={() => setAlert(null)} />

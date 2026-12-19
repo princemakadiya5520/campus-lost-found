@@ -6,6 +6,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import itemsRouter from './routes/items.js';
+import authRouter from './routes/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -35,6 +36,7 @@ app.use(
       return callback(corsError);
     },
     methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 
@@ -58,6 +60,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 // REST API routes
+app.use('/api/auth', authRouter);
 app.use('/api/items', itemsRouter);
 
 // Serve built React client in production / single-service deployment
