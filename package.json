@@ -1,0 +1,13 @@
+{
+  "name": "campus-lost-found",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack Campus Lost & Found Portal (React + Express + MongoDB)",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install --include=dev",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev"
+  }
+}
